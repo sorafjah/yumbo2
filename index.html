@@ -212,7 +212,7 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03g -->
+<!-- build: 2026-12-03h -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -312,7 +312,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03g',
+  version: 'v2026-12-03h',
   hintScoops: 1,                  // ふつうで ヒントが ひかる ぱいすう
   trucks: 1,                      // 1回のゲームで つむ ダンプの台数（3レベルとも 1台に 3回 いれたら おわり）
   levels: {
@@ -450,6 +450,7 @@ const M = {
   yellow: new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: .55, metalness: .1 }),
   yellow2: new THREE.MeshStandardMaterial({ color: 0xd99a00, roughness: .6 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: .85 }),
+  bgrey: new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: .6, metalness: .1 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: .4, metalness: .6 }),
   chrome: new THREE.MeshStandardMaterial({ color: 0xdfe5ea, roughness: .2, metalness: .9 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x5f8fb0, roughness: .1, metalness: .2, transparent: true, opacity: .55 }),
@@ -606,24 +607,24 @@ const EX = (() => {
   for (let i = 0; i < bPts.length - 1; i++) {   // せなかの いた（みじかい板を カーブにそって ならべる）
     const p = bPts[i], q = bPts[i + 1];
     const dz = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dz, dy);
-    const m = box(1.0, .06, L + .03, M.steel, 0, (p.y + q.y) / 2, (p.x + q.x) / 2, bk); m.rotation.x = Math.atan2(-dy, dz);
+    const m = box(1.0, .06, L + .03, M.bgrey, 0, (p.y + q.y) / 2, (p.x + q.x) / 2, bk); m.rotation.x = Math.atan2(-dy, dz);
   }
   const sideShape = new THREE.Shape(bPts.map(p => new THREE.Vector2(p.x, p.y)));
   const sideGeo = new THREE.ExtrudeGeometry(sideShape, { depth: .05, bevelEnabled: false }); sideGeo.rotateY(-Math.PI / 2);
-  [.53, -.48].forEach(x => { const m = new THREE.Mesh(sideGeo, M.yellow2); m.position.x = x; m.castShadow = true; bk.add(m); });
+  [.53, -.48].forEach(x => { const m = new THREE.Mesh(sideGeo, M.bgrey); m.position.x = x; m.castShadow = true; bk.add(m); });
   // 上の ふちの ぼう（口の かかと側）
   const heel = cyl(.05, .05, 1.04, M.dark); heel.rotation.z = Math.PI / 2; heel.position.set(0, -.02, .04); bk.add(heel);
   // つけねの 耳（ピンが通る板）
   const earShape = new THREE.Shape([new THREE.Vector2(-.14, -.12), new THREE.Vector2(.16, -.1), new THREE.Vector2(.42, .58), new THREE.Vector2(.02, .46)]);
   const earGeo = new THREE.ExtrudeGeometry(earShape, { depth: .06, bevelEnabled: false }); earGeo.rotateY(-Math.PI / 2);
-  [.24, -.18].forEach(x => { const m = new THREE.Mesh(earGeo, M.yellow2); m.position.x = x; bk.add(m); });
+  [.24, -.18].forEach(x => { const m = new THREE.Mesh(earGeo, M.bgrey); m.position.x = x; bk.add(m); });
   // 刃（カッティングエッジ）と 5本の つめ
-  const tipDir = new THREE.Vector3(0, -.22, 1).normalize();
-  const edge = box(1.06, .05, .2, M.dark, 0, -.01, A.Lk - .02, bk); edge.rotation.x = Math.atan2(.22, 1);
-  const toothGeo = new THREE.ConeGeometry(.075, .26, 4); toothGeo.rotateY(Math.PI / 4); toothGeo.scale(1, 1, .55);
+  // 刃先：丸い背中の「接線」の向き（半円の先の続き）に、平たい板の爪を5本
+  const tg = bCurve.getTangent(1); const tipDir = new THREE.Vector3(0, tg.y, tg.x).normalize();
+  const edge = box(1.06, .05, .2, M.dark, 0, -.01, A.Lk - .02, bk); edge.rotation.x = Math.atan2(-tipDir.y, tipDir.z);
   for (let i = 0; i < 5; i++) {
-    const t = new THREE.Mesh(toothGeo, M.dark); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tipDir);
-    t.position.set(-.4 + i * .2, 0, A.Lk).addScaledVector(tipDir, .13); bk.add(t);
+    const t = box(.11, .04, .3, M.dark, 0, 0, 0, bk); t.rotation.x = Math.atan2(-tipDir.y, tipDir.z);
+    t.position.set(-.4 + i * .2, 0, A.Lk).addScaledVector(tipDir, .1);
   }
   const bDirt = new THREE.Mesh(new THREE.SphereGeometry(.47, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.dirt);
   bDirt.rotation.x = Math.PI; bDirt.position.set(0, .43, A.Lk / 2); bDirt.scale.set(1.0, .01, 1.05); bDirt.visible = false; bk.add(bDirt);
