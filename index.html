@@ -42,8 +42,7 @@ rt{font-size:.5em;font-weight:400}
 
 #topRight{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:10px}
 .roundBtn{min-width:60px;height:60px;border-radius:30px;border:2px solid var(--line);background:var(--panel);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 14px;gap:6px}
-#btnView{font-size:15px}
-#btnView .ic{font-size:24px}
+#btnView{font-size:17px}
 #ver{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));bottom:calc(3px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(255,255,255,.6);z-index:9;pointer-events:none;text-shadow:0 1px 2px #000}
 
 #status{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 20px;font-size:21px;font-weight:700;pointer-events:none;
@@ -156,8 +155,7 @@ rt{font-size:.5em;font-weight:400}
   #infoMarks{font-size:12px;margin-top:1px}
   #topRight{right:calc(6px + env(safe-area-inset-right,0px));top:6px;gap:6px}
   .roundBtn{min-width:44px;height:44px;border-radius:22px;font-size:20px;padding:0 10px}
-  #btnView{font-size:12px}
-  #btnView .ic{font-size:18px}
+  #btnView{font-size:13px}
   #status{top:6px;font-size:14px;padding:5px 12px;max-width:40vw;border-radius:10px}
   #bigBar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   .big{width:min(240px,40vw);height:68px;font-size:22px;border-radius:16px;gap:8px}
@@ -214,13 +212,13 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03d -->
+<!-- build: 2026-12-03e -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
   <div id="info" class="panel">
     <div id="infoLv"></div>
-    <div id="infoTruck">🚚 ダンプ 1 / 2</div>
+    <div id="infoTruck">🚚 ダンプに 0 / 3 かい</div>
     <div id="gauge"></div>
     <div id="gaugeCap"><ruby>荷台<rt>にだい</rt></ruby>の <ruby>土<rt>つち</rt></ruby></div>
     <div id="infoTime" hidden>じかん <b id="tVal">0</b> びょう</div>
@@ -228,7 +226,7 @@ rt{font-size:.5em;font-weight:400}
   </div>
   <div id="status" class="panel" hidden></div>
   <div id="topRight">
-    <button id="btnView" class="roundBtn" aria-label="カメラをかえる"><span class="ic">👁</span><span id="viewName"><ruby>外<rt>そと</rt></ruby><ruby>視点<rt>してん</rt></ruby></span></button>
+    <button id="btnView" class="roundBtn" aria-label="カメラをかえる"><span id="viewName"><ruby>外<rt>そと</rt></ruby>から</span></button>
     <button id="btnHelp" class="roundBtn" aria-label="あそびかた">？</button>
   </div>
 
@@ -314,12 +312,13 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03d',
-  trucks: 2,                      // 1回のゲームで つむ ダンプの台数
+  version: 'v2026-12-03e',
+  hintScoops: 1,                  // ふつうで ヒントが ひかる ぱいすう
+  trucks: 1,                      // 1回のゲームで つむ ダンプの台数（3レベルとも 1台に 3回 いれたら おわり）
   levels: {
     easy:   { name: 'かんたん',   scoops: 3 },
-    normal: { name: 'ふつう',     scoops: 4, targetTime: 240, magnet: 0.14 },
-    hard:   { name: 'ちょいムズ', scoops: 5, targetTime: 300, workers: [40, 110, 185], truckX: [7.1, 3.5], bedMargin: .1 },  // ダンプの とまる きょり（1台目は とおく、2台目は ちかく）。アームが そのままだと とどかない きょりにしてある
+    normal: { name: 'ふつう',     scoops: 3, targetTime: 150, magnet: 0.14 },
+    hard:   { name: 'ちょいムズ', scoops: 3, targetTime: 200, workers: [20, 55, 95], truckX: [7.1], bedMargin: .1 },  // ダンプの とまる きょり（1台目は とおく、2台目は ちかく）。アームが そのままだと とどかない きょりにしてある
   },
   // アームの寸法と関節の範囲（rad）。b=ブーム角(水平から上が+)、a=アーム相対角、k=バケット相対角
   arm: { pivotX: -0.25, pivotD: 0.7, pivotY: 1.9, Lb: 3.6, La: 2.6, Lk: 1.0,
@@ -774,7 +773,7 @@ function buildGauge() {
 function updGauge() {
   const n = LV().scoops, bars = $('gauge').children;
   for (let i = 0; i < n; i++) { const f = Math.max(0, Math.min(1, S.truck.load - i)); bars[i].firstChild.style.width = (f * 100).toFixed(0) + '%'; }
-  $('infoTruck').textContent = `🚚 ダンプ ${Math.min(CFG.trucks, S.truck.idx + 1)} / ${CFG.trucks}`;
+  $('infoTruck').textContent = `🚚 ダンプに ${Math.min(LV().scoops, Math.floor(S.truck.load + .05))} / ${LV().scoops} かい`;
   if (S.level !== 'easy') $('tVal').textContent = Math.floor(S.workT);
   if (S.level !== 'easy') {
     let s = `こぼした <b>${S.spills}</b>`;
@@ -1061,6 +1060,7 @@ function workerResolve(ok) {
 function computeHints(f) {
   const H = [], A = CFG.angles, sw = S.j.sw;
   let txt = '';
+  if (S.truck.load >= CFG.hintScoops - .02 && !(S.pour.active && S.fill > .02)) return { H: [], txt: '' };   // ヒントは 1ぱいめ だけ
   const facePile = Math.abs(sw - A.pile) < .35, faceBed = Math.abs(sw - A.bed) < .25;
   const cw = toWorld(f.cd, sw);
   const parked = S.truck.state === 'parked';
@@ -1209,6 +1209,7 @@ function updateUI(f) {
   showBig(null);
   if (S.level === 'normal') {
     const { H, txt } = computeHints(f);
+    if (!H.length && !txt && S.truck.load >= CFG.hintScoops - .02 && !S.hintEndShown) { S.hintEndShown = true; toast('2はいめから ヒントなし！<br>じぶんで やってみよう', 2.4, 'good'); }
     S.hints = H; S.hintText = txt;
     document.querySelectorAll('#ctrlNormal .nb').forEach(b => b.classList.toggle('glow', H.includes(b.dataset.k)));
     setStatus(txt, true);
@@ -1240,13 +1241,13 @@ function updateCamera() {
 }
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-$('btnView').addEventListener('click', () => { SND.click(); S.view = S.view === 'out' ? 'cab' : 'out'; $('viewName').innerHTML = S.view === 'out' ? '<ruby>外<rt>そと</rt></ruby><ruby>視点<rt>してん</rt></ruby>' : '<ruby>運転席<rt>うんてんせき</rt></ruby><ruby>視点<rt>してん</rt></ruby>'; });
+$('btnView').addEventListener('click', () => { SND.click(); S.view = S.view === 'out' ? 'cab' : 'out'; $('viewName').innerHTML = S.view === 'out' ? '<ruby>外<rt>そと</rt></ruby>から' : '<ruby>運転席<rt>うんてんせき</rt></ruby>から'; });
 
 /* ===================== 画面の流れ ===================== */
 function resetWorld() {
   PILE.reset(); PART.clear(); SPILL.clear();
   Object.assign(S, {
-    paused: false, step: 'check', fill: 0, inDirt: false, spills: 0, safetyOk: 0, safetyNg: 0, scoops: 0,
+    paused: false, step: 'check', fill: 0, inDirt: false, spills: 0, safetyOk: 0, safetyNg: 0, scoops: 0, hintEndShown: false,
     elapsed: 0, workT: 0, auto: null, easyStep: 0, digCount: 0, activity: 0, hints: [], hintText: '',
   });
   S.j = { sw: 0, b: 0, a: 0, k: 0 }; S.T = { d: 4.6, y: 3.6, phi: -3.0 }; applyIK();
@@ -1289,19 +1290,19 @@ function showHelp(open) {
   let body = '';
   if (lv === 'easy') {
     body = `<div class="hBox"><h3>🔘 そうさ</h3>ひかった ボタンを おすと、ショベルが じぶんで うごくよ。<div class="keys"><span class="key"><span class="ic">⛏️</span>ほる</span><span class="key"><span class="ic">↶</span>まわる</span><span class="key"><span class="ic">🫗</span>いれる</span></div></div>
-      <div class="hBox"><h3>🚚 ダンプ</h3><ruby>荷台<rt>にだい</rt></ruby>が いっぱいに なると（${LV().scoops}かい）ダンプが しゅっぱつ するよ。${CFG.trucks}だい つもう。</div>`;
+      <div class="hBox"><h3>🚚 ダンプ</h3><ruby>荷台<rt>にだい</rt></ruby>が いっぱいに なると（${LV().scoops}かい）ダンプが しゅっぱつ して、おしまいだよ。</div>`;
   } else if (lv === 'normal') {
     body = `<div class="hBox hRow">${exSvg()}<div><h3>🔘 そうさ（おしている あいだ うごく）</h3>
       <div class="keys"><span class="key"><span class="ic">⬆</span>うえ</span><span class="key"><span class="ic">⬇</span>した</span><span class="key"><span class="ic">⇢</span>おく</span><span class="key"><span class="ic">⇠</span>てまえ</span></div>
       バケットの さきが うごくよ。
       <div class="keys"><span class="key"><span class="ic">🥄</span>すくう</span><span class="key"><span class="ic">🫗</span>だす</span><span class="key"><span class="ic">↶</span>ひだり</span><span class="key"><span class="ic">↷</span>みぎ</span></div></div></div>
-      <div class="hBox"><h3>💡 ヒント</h3>つぎに おすと よい ボタンが ひかるよ。<ruby>荷台<rt>にだい</rt></ruby>の そとで だすと <ruby>土<rt>つち</rt></ruby>が こぼれるよ。<br>1だい ${LV().scoops}かいくらいで いっぱい。こぼさず はやく できると ★が ふえるよ。</div>`;
+      <div class="hBox"><h3>💡 ヒント</h3>つぎに おすと よい ボタンが ひかるよ。<ruby>荷台<rt>にだい</rt></ruby>の そとで だすと <ruby>土<rt>つち</rt></ruby>が こぼれるよ。<br>${LV().scoops}かい いれたら おしまい。こぼさず はやく できると ★が ふえるよ。</div>`;
   } else {
     body = `<div class="hBox hRow">${exSvg()}<div><h3>🕹 2<ruby>本<rt>ほん</rt></ruby>の スティック</h3>
       <b>ひだり</b>：まえ＝アーム のばす／うしろ＝アーム ちぢめる／よこ＝まわる<br>
-      <b>みぎ</b>：まえ＝ブーム あげる／うしろ＝ブーム さげる／ひだり＝すくう／みぎ＝だす<br>ヒントは でないよ。<br>ダンプの とまる ばしょが 1だいめと 2だいめで ちがうよ。アームを のばしたり ちぢめたり しよう。</div></div>
+      <b>みぎ</b>：まえ＝ブーム あげる／うしろ＝ブーム さげる／ひだり＝すくう／みぎ＝だす<br>ヒントは でないよ。<br>ダンプは とおくに とまるよ。アームを のばして とどかせよう。</div></div>
       <div class="hBox"><h3>⚠ あんぜん</h3><ruby>作業員<rt>さぎょういん</rt></ruby>さんが ちかくに きたら（あたまに <b>!</b>）、スティックから てを はなして とまり、📯 ホーンで しらせよう。うごかしたままだと「あぶない！」で ★が へるよ。</div>
-      <div class="hBox"><h3>★ けっか</h3>1だい ${LV().scoops}かいくらい。こぼした かず・じかん・あんぜんで きまるよ。</div>`;
+      <div class="hBox"><h3>★ けっか</h3>${LV().scoops}かい いれたら おしまい。こぼした かず・じかん・あんぜんで きまるよ。</div>`;
   }
   const playing = S.step !== 'check' || S.elapsed > 0;
   $('helpSheet').innerHTML = `<h2>パワーショベルの しごと（${LV().name}）</h2>
@@ -1321,7 +1322,7 @@ function finishGame() {
   S.phase = 'result'; S.step = 'done'; SND.setEngine(-1); SND.setPour(0); SND.fanfare();
   const lv = S.level, L = LV(); let stars = 3, html = '';
   if (lv === 'easy') {
-    html = `<div class="resTitle">ダンプ ${CFG.trucks}だい ぶん つめたよ！</div><div class="resStars">🎉</div>
+    html = `<div class="resTitle">ダンプに ${LV().scoops}かい いれたよ！</div><div class="resStars">🎉</div>
       <div class="resMsg">さいごまで できたね。<br><b>りっぱな パワーショベルの <ruby>運転手<rt>うんてんしゅ</rt></ruby>さん！</b></div>`;
   } else {
     if (S.spills >= CFG.stars.spill2) stars -= 2; else if (S.spills >= CFG.stars.spill1) stars -= 1;
@@ -1329,7 +1330,7 @@ function finishGame() {
     if (lv === 'hard') stars -= S.safetyNg;
     stars = Math.max(1, stars);
     const msg = stars === 3 ? 'すばらしい！ プロの <ruby>運転手<rt>うんてんしゅ</rt></ruby>さんだね！' : stars === 2 ? 'よく できました！ つぎは ★3を めざそう' : 'さいごまで できたね！ つぎは こぼさないように してみよう';
-    html = `<div class="resTitle">ダンプ ${CFG.trucks}だい ぶん つめたよ！</div><div class="resStars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+    html = `<div class="resTitle">ダンプに ${LV().scoops}かい いれたよ！</div><div class="resStars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
       <div class="resMsg">${msg}</div>
       <table class="resTable"><tr><td>こぼした かず</td><td>${S.spills} かい</td></tr>
       <tr><td>じかん（めやす ${L.targetTime}びょう）</td><td>${Math.floor(S.workT)} びょう ${S.workT <= L.targetTime ? '✅' : ''}</td></tr>
