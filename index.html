@@ -214,7 +214,7 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03c -->
+<!-- build: 2026-12-03d -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -314,7 +314,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03c',
+  version: 'v2026-12-03d',
   trucks: 2,                      // 1回のゲームで つむ ダンプの台数
   levels: {
     easy:   { name: 'かんたん',   scoops: 3 },
@@ -333,7 +333,7 @@ const CFG = {
   },
   pile: { cx: 0, cz: 5.6, R: 2.5, H: 2.0, size: 7, n: 44, minFrac: 0.3 },
   bed:  { x: 5.2, z: 0, halfX: 1.1, halfZ: 1.8, margin: 0.4, floorY: 1.25 },
-  dig:  { rate: 1.4, depth: 0.05, maxDepth: 0.7, vol: 0.7, idle: 0.12 },  // idle=止まっていても入る量の割合（ほぼ0）
+  dig:  { rate: 1.4, depth: 0.05, scoopDepth: 0.15, maxDepth: 0.7, vol: 0.7 },  // scoopDepth=これより深く 刃先が 入っていて、すくう動きを したときだけ 土が入る
   pour: { thresh: 0.35, rate: 1.6, spillEvent: 0.15, endGap: 0.45 },
   truck: { arrive: 6.5, leave: 5, gap: 1.5, startZ: -34, parkZ: -0.6, fullFrac: 0.9, leaveDelay: 1.4 },
   worker: { zone: 7.5, timeout: 6, moveTol: 0.8, speed: 1.4 },
@@ -698,22 +698,24 @@ const WORKER = (() => {
 const PART = (() => {
   const MAX = 320, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.13, .13, .13), M.dirt, MAX);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; scene.add(mesh);
-  const P = []; for (let i = 0; i < MAX; i++) P.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0 });
+  const P = []; for (let i = 0; i < MAX; i++) P.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0, land: null });
   const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   let next = 0;
-  function emit(x, y, z, floor) {
+  // land：着地したときに よぶ関数（荷台の土・こぼれた土・山は、つぶが とどいてから ふやす）
+  function emit(x, y, z, floor, land) {
     const p = P[next]; next = (next + 1) % MAX;
-    Object.assign(p, { on: true, x: x + (Math.random() - .5) * .7, y, z: z + (Math.random() - .5) * .7, vx: (Math.random() - .5) * .6, vy: -Math.random() * .5, vz: (Math.random() - .5) * .6, floor });
+    if (p.on && p.land) p.land(p);       // 上書きされる つぶは その場で 着地あつかい
+    Object.assign(p, { land, on: true, x: x + (Math.random() - .5) * .7, y, z: z + (Math.random() - .5) * .7, vx: (Math.random() - .5) * .6, vy: -Math.random() * .5, vz: (Math.random() - .5) * .6, floor });
   }
   function update(dt) {
     for (let i = 0; i < MAX; i++) {
       const p = P[i];
-      if (p.on) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) p.on = false; }
+      if (p.on) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.on = false; if (p.land) p.land(p); } }
       if (p.on) { m4.makeTranslation(p.x, p.y, p.z); mesh.setMatrixAt(i, m4); } else mesh.setMatrixAt(i, zero);
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  function clear() { P.forEach(p => p.on = false); }
+  function clear() { P.forEach(p => { p.on = false; p.land = null; }); }
   return { emit, update, clear };
 })();
 // こぼれた土（地面にのこる小山）
@@ -860,7 +862,7 @@ function startWork() {
 
 /* ===================== ダンプの動き ===================== */
 function truckArrive() {
-  Object.assign(S.truck, { state: 'arriving', t: 0, load: 0, fullT: 0 }); TRUCK.dirt.visible = false;
+  Object.assign(S.truck, { state: 'arriving', t: 0, load: 0, visLoad: 0, fullT: 0 }); PART.clear(); TRUCK.dirt.visible = false;
   const tx = LV().truckX; S.bedX = tx ? tx[S.truck.idx % tx.length] : CFG.bed.x;
 }
 let beepT = 0;
@@ -892,7 +894,7 @@ function updateTruck(dt) {
   TRUCK.g.visible = T.state !== 'none' && T.state !== 'gap';
   const spin = (T.state === 'arriving' || T.state === 'leaving') ? dt * 3 : 0;
   TRUCK.wheels.forEach(w => w.rotation.x += spin);
-  const n = LV().scoops, f = Math.min(1.1, T.load / n);
+  const n = LV().scoops, f = Math.min(1.1, T.visLoad / n);
   TRUCK.dirt.visible = f > .02; TRUCK.dirt.scale.y = .02 + f * .75;
 }
 function bedHit(x, z, margin) {
@@ -912,13 +914,13 @@ function digAndPour(dt, moving) {
   const f = fk(S.j), tw = toWorld(f.d, S.j.sw), cw = toWorld(f.cd, S.j.sw);
   const surf = PILE.sample(tw.x, tw.z);
   S.inDirt = surf > .1 && surf - f.y > CFG.dig.depth;
-  let speed = 0;
-  if (prevTip) speed = Math.hypot(f.d - prevTip.d, f.y - prevTip.y) / Math.max(dt, 1e-4);
-  prevTip = { d: f.d, y: f.y };
-  // 掘る：土の中で動かしているとバケットに入る
-  if (S.inDirt && S.fill < 1) {
-    const act = (moving || speed > .15) ? 1 : CFG.dig.idle;
-    const gain = Math.min(1 - S.fill, CFG.dig.rate * act * dt);
+  // すくう動き：てまえに ひく（d が へる）か、バケットを まげる（phi が へる）ときだけ。さしこむ・おろすだけでは 入らない
+  let scoop = 0;
+  if (prevTip) scoop = (Math.max(0, prevTip.d - f.d) * .7 + Math.max(0, prevTip.phi - f.phi) * .6) / Math.max(dt, 1e-4);
+  prevTip = { d: f.d, y: f.y, phi: f.phi };
+  const deepEnough = surf > .1 && surf - f.y > CFG.dig.scoopDepth;
+  if (deepEnough && S.fill < 1) {
+    const gain = Math.min(1 - S.fill, CFG.dig.rate * Math.min(1.2, scoop) * dt);
     if (gain > 0) { S.fill += gain; PILE.change(tw.x, tw.z, gain * CFG.dig.vol); S.activity = Math.max(S.activity, .9); }
   }
   // こぼす：口が下を向くと土が出る（土の中では出ない）
@@ -932,12 +934,13 @@ function digAndPour(dt, moving) {
     const P = S.pour; if (!P.active) { P.active = true; P.spill = 0; }
     P.gap = 0;
     // 落ちる先を決める（真下に落ちるとみなす。荷台は少し広めに判定＝チート）
-    let floor = 0;
-    if (bedHit(cw.x, cw.z, LV().bedMargin ?? CFG.bed.margin)) { S.truck.load += poured; floor = bedTop(); }
-    else if (PILE.inside(cw.x, cw.z)) { PILE.change(cw.x, cw.z, -poured * CFG.dig.vol, .7); floor = PILE.sample(cw.x, cw.z); }
-    else { P.spill += poured; floor = 0; if (P.spill > .05) SPILL.add(cw.x, cw.z); }
-    const n = Math.ceil(poured * 120);
-    for (let i = 0; i < n; i++) PART.emit(cw.x, f.cy, cw.z, floor);
+    // 判定（荷台に入った量・こぼした量）は すぐ、見た目（荷台の土・地面の土・山）は つぶが とどいてから
+    let floor = 0, land;
+    const n = Math.ceil(poured * 120), amt = poured / n;
+    if (bedHit(cw.x, cw.z, LV().bedMargin ?? CFG.bed.margin)) { S.truck.load += poured; floor = bedTop() - .1; land = () => { S.truck.visLoad += amt; }; }
+    else if (PILE.inside(cw.x, cw.z)) { floor = PILE.sample(cw.x, cw.z); land = p => PILE.change(p.x, p.z, -amt * CFG.dig.vol, .7); }
+    else { P.spill += poured; floor = 0; land = P.spill > .05 ? (p => SPILL.add(p.x, p.z)) : null; }
+    for (let i = 0; i < n; i++) PART.emit(cw.x, f.cy, cw.z, floor, land);
   } else if (S.pour.active) {
     S.pour.gap += dt;
     if (S.pour.gap > CFG.pour.endGap || S.fill <= 0) endPour();
@@ -1062,15 +1065,15 @@ function computeHints(f) {
   const cw = toWorld(f.cd, sw);
   const parked = S.truck.state === 'parked';
   if (S.pour.active && S.fill > .02) { H.push('open'); txt = 'そのまま だして ぜんぶ いれよう'; }
-  else if ((S.fill < .5 || (S.inDirt && S.fill < .9)) && !(faceBed && S.fill > .05)) {
+  else if ((S.fill < .5 || (S.inDirt && S.fill < .9 && f.ny < .85)) && !(faceBed && S.fill > .05)) {
     // 土を とりに いく
     if (!facePile || Math.abs(sw - A.pile) > A.faceTol && S.fill < .05 && !S.inDirt && f.y > 2.4) {
       H.push(sw > A.pile ? 'right' : 'left'); txt = '<ruby>土<rt>つち</rt></ruby>の やまの ほうへ まわろう';
       if (f.y < 2.4) { H.push('up'); }
     } else if (S.inDirt) {
       const tw = toWorld(f.d, sw), depth = PILE.sample(tw.x, tw.z) - f.y;
-      if (depth < .35 && f.ny < .3) H.push('down');
-      H.push('curl'); if (f.d > 4.6) H.push('back'); txt = 'すくう と てまえ で <ruby>土<rt>つち</rt></ruby>を すくおう';
+      if (depth < .45 && S.fill < .2) { H.push('down'); if (f.d < 5.4) H.push('fwd'); txt = 'もっと ふかく バケットを <ruby>土<rt>つち</rt></ruby>に いれよう'; }
+      else { H.push('curl'); if (f.d > 4.6) H.push('back'); txt = 'すくう と てまえ で <ruby>土<rt>つち</rt></ruby>を すくおう'; }
     } else {
       if (f.ny > .3 && f.phi < -2.2) H.push('open');
       if (f.d < 5.0) { H.push('fwd'); if (f.y < 1.2) H.push('up'); }
@@ -1247,7 +1250,7 @@ function resetWorld() {
     elapsed: 0, workT: 0, auto: null, easyStep: 0, digCount: 0, activity: 0, hints: [], hintText: '',
   });
   S.j = { sw: 0, b: 0, a: 0, k: 0 }; S.T = { d: 4.6, y: 3.6, phi: -3.0 }; applyIK();
-  S.truck = { idx: 0, state: 'none', t: 0, load: 0, z: CFG.truck.startZ, fullT: 0 }; S.bedX = CFG.bed.x;
+  S.truck = { idx: 0, state: 'none', t: 0, load: 0, visLoad: 0, z: CFG.truck.startZ, fullT: 0 }; S.bedX = CFG.bed.x;
   S.pour = { active: false, gap: 0, spill: 0 };
   S.worker = { state: 'off', t: 0, idx: 0, from: null, to: null, zoneT: 0, moveT: 0, horned: false };
   for (const k in S.input) S.input[k] = 0; for (const k in S.sticks) S.sticks[k] = 0;
