@@ -212,7 +212,7 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03f -->
+<!-- build: 2026-12-03g -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -312,7 +312,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03f',
+  version: 'v2026-12-03g',
   hintScoops: 1,                  // ふつうで ヒントが ひかる ぱいすう
   trucks: 1,                      // 1回のゲームで つむ ダンプの台数（3レベルとも 1台に 3回 いれたら おわり）
   levels: {
@@ -584,21 +584,47 @@ const EX = (() => {
   // ブーム・アーム・バケット
   const boomPivot = new THREE.Group(); boomPivot.position.set(A.pivotX, A.pivotY - 1.0, A.pivotD); upper.add(boomPivot);
   box(.5, .4, .8, M.yellow2, A.pivotX, .75, A.pivotD - .1, upper);
-  const boom = box(.46, .56, A.Lb, M.yellow, 0, 0, A.Lb / 2, boomPivot);
-  box(.5, .3, .9, M.yellow, 0, .32, A.Lb * .55, boomPivot);
+  // ブームは 本物のように「く」の字（見た目だけ。ピンの位置は 同じ）
+  function beam(w, h, z0, y0, z1, y1, mat, parent) {
+    const dz = z1 - z0, dy = y1 - y0, L = Math.hypot(dz, dy);
+    const m = box(w, h, L, mat, 0, (y0 + y1) / 2, (z0 + z1) / 2, parent); m.rotation.x = Math.atan2(-dy, dz); return m;
+  }
+  const KNEE = [1.85, .5];
+  beam(.46, .56, -.1, -.03, KNEE[0] + .12, KNEE[1], M.yellow, boomPivot);
+  beam(.46, .5, KNEE[0] - .12, KNEE[1], A.Lb + .05, 0, M.yellow, boomPivot);
+  const kneeBox = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .46, 16), M.yellow); kneeBox.rotation.z = Math.PI / 2; kneeBox.position.set(0, KNEE[1] - .02, KNEE[0]); boomPivot.add(kneeBox);
+  const bpin = cyl(.14, .14, .52, M.steel); bpin.rotation.z = Math.PI / 2; boomPivot.add(bpin);
   const armPivot = new THREE.Group(); armPivot.position.z = A.Lb; boomPivot.add(armPivot);
   box(.36, .46, A.La + .5, M.yellow, 0, 0, A.La / 2 - .25, armPivot);
   const pin1 = cyl(.16, .16, .56, M.steel); pin1.rotation.z = Math.PI / 2; armPivot.add(pin1);
   const bucketPivot = new THREE.Group(); bucketPivot.position.z = A.La; armPivot.add(bucketPivot);
   const pin2 = cyl(.13, .13, .5, M.steel); pin2.rotation.z = Math.PI / 2; bucketPivot.add(pin2);
-  // バケット：口は local -Y 向き、刃先は (0,0,Lk)
+  // バケット：口は local -Y 向き、刃先は (0,0,Lk)。本物のように 丸い せなか（よこから見ると C の字）
   const bk = new THREE.Group(); bucketPivot.add(bk);
-  box(1.0, .07, A.Lk - .05, M.steel, 0, .46, A.Lk / 2 + .02, bk);   // 背中
-  box(1.0, .5, .07, M.steel, 0, .23, .04, bk);                       // かかと
-  box(.07, .5, A.Lk, M.steel, -.5, .23, A.Lk / 2, bk); box(.07, .5, A.Lk, M.steel, .5, .23, A.Lk / 2, bk);
-  box(1.0, .5, .07, M.steel, 0, .23, A.Lk, bk);                      // 先のふち（下まで ふさぐ）
-  box(1.04, .07, .16, M.dark, 0, .02, A.Lk + .02, bk);              // 刃の ねもと
-  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.06, .24, 6), M.dark); t.rotation.x = Math.PI / 2; t.position.set(-.4 + i * .2, .03, A.Lk + .16); bk.add(t); }
+  const bCurve = new THREE.CatmullRomCurve3([[.04, -.02], [-.07, .2], [.02, .43], [.28, .58], [.6, .55], [.86, .33], [A.Lk, 0]].map(([z, y]) => new THREE.Vector3(z, y, 0)));
+  const bPts = bCurve.getPoints(18);
+  for (let i = 0; i < bPts.length - 1; i++) {   // せなかの いた（みじかい板を カーブにそって ならべる）
+    const p = bPts[i], q = bPts[i + 1];
+    const dz = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dz, dy);
+    const m = box(1.0, .06, L + .03, M.steel, 0, (p.y + q.y) / 2, (p.x + q.x) / 2, bk); m.rotation.x = Math.atan2(-dy, dz);
+  }
+  const sideShape = new THREE.Shape(bPts.map(p => new THREE.Vector2(p.x, p.y)));
+  const sideGeo = new THREE.ExtrudeGeometry(sideShape, { depth: .05, bevelEnabled: false }); sideGeo.rotateY(-Math.PI / 2);
+  [.53, -.48].forEach(x => { const m = new THREE.Mesh(sideGeo, M.yellow2); m.position.x = x; m.castShadow = true; bk.add(m); });
+  // 上の ふちの ぼう（口の かかと側）
+  const heel = cyl(.05, .05, 1.04, M.dark); heel.rotation.z = Math.PI / 2; heel.position.set(0, -.02, .04); bk.add(heel);
+  // つけねの 耳（ピンが通る板）
+  const earShape = new THREE.Shape([new THREE.Vector2(-.14, -.12), new THREE.Vector2(.16, -.1), new THREE.Vector2(.42, .58), new THREE.Vector2(.02, .46)]);
+  const earGeo = new THREE.ExtrudeGeometry(earShape, { depth: .06, bevelEnabled: false }); earGeo.rotateY(-Math.PI / 2);
+  [.24, -.18].forEach(x => { const m = new THREE.Mesh(earGeo, M.yellow2); m.position.x = x; bk.add(m); });
+  // 刃（カッティングエッジ）と 5本の つめ
+  const tipDir = new THREE.Vector3(0, -.22, 1).normalize();
+  const edge = box(1.06, .05, .2, M.dark, 0, -.01, A.Lk - .02, bk); edge.rotation.x = Math.atan2(.22, 1);
+  const toothGeo = new THREE.ConeGeometry(.075, .26, 4); toothGeo.rotateY(Math.PI / 4); toothGeo.scale(1, 1, .55);
+  for (let i = 0; i < 5; i++) {
+    const t = new THREE.Mesh(toothGeo, M.dark); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tipDir);
+    t.position.set(-.4 + i * .2, 0, A.Lk).addScaledVector(tipDir, .13); bk.add(t);
+  }
   const bDirt = new THREE.Mesh(new THREE.SphereGeometry(.47, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.dirt);
   bDirt.rotation.x = Math.PI; bDirt.position.set(0, .43, A.Lk / 2); bDirt.scale.set(1.0, .01, 1.05); bDirt.visible = false; bk.add(bDirt);
   // 油圧シリンダー（見た目だけ）
@@ -608,8 +634,8 @@ const EX = (() => {
     const rod = cyl(r * .55, r * .55, 1, M.chrome, 10); rod.position.y = .5; g.add(rod); parent.add(g);
     cyls.push({ g, rod, body, parent, objA, pA: new THREE.Vector3(...pA), objB, pB: new THREE.Vector3(...pB) });
   }
-  addCyl(upper, upper, [A.pivotX, .55, 1.25], boomPivot, [0, -.32, 1.7], .12);
-  addCyl(boomPivot, boomPivot, [0, .45, 1.6], armPivot, [0, .3, -.45]);
+  addCyl(upper, upper, [A.pivotX, .55, 1.25], boomPivot, [0, .12, 1.55], .12);
+  addCyl(boomPivot, boomPivot, [0, .72, 1.6], armPivot, [0, .3, -.45]);
   addCyl(armPivot, armPivot, [0, .3, .4], bucketPivot, [0, .35, .05], .08);
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   function updCyls() {
