@@ -212,7 +212,7 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03e -->
+<!-- build: 2026-12-03f -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -312,7 +312,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03e',
+  version: 'v2026-12-03f',
   hintScoops: 1,                  // ふつうで ヒントが ひかる ぱいすう
   trucks: 1,                      // 1回のゲームで つむ ダンプの台数（3レベルとも 1台に 3回 いれたら おわり）
   levels: {
@@ -682,10 +682,11 @@ const TRUCK = (() => {
 /* ===================== 作業員さん（ちょいムズ） ===================== */
 const WORKER = (() => {
   const g = new THREE.Group(); g.visible = false; scene.add(g);
-  const legs = [-.12, .12].map(x => { const l = box(.14, .75, .16, M.blue, x, .38, 0, g); return l; });
+  // 足は つけねの 高さ、うでは かたの 高さで まわる（ぼうの まんなかでは まわらない）
+  const legs = [-.12, .12].map(x => { const pv = new THREE.Group(); pv.position.set(x, .76, 0); g.add(pv); box(.14, .76, .16, M.blue, 0, -.38, 0, pv); return pv; });
   box(.46, .6, .28, M.orange, 0, 1.05, 0, g);
   box(.48, .06, .3, new THREE.MeshStandardMaterial({ color: 0xeaff6a }), 0, 1.15, 0, g);
-  const arms = [-.3, .3].map(x => box(.12, .55, .14, M.orange, x, 1.05, 0, g));
+  const arms = [-.3, .3].map(x => { const pv = new THREE.Group(); pv.position.set(x, 1.31, 0); g.add(pv); box(.12, .58, .14, M.orange, 0, -.27, 0, pv); return pv; });
   const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), M.skin); head.position.y = 1.55; head.castShadow = true; g.add(head);
   const helm = new THREE.Mesh(new THREE.SphereGeometry(.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff })); helm.position.y = 1.6; g.add(helm);
   const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, (c) => { c.fillStyle = '#ffcc00'; c.beginPath(); c.moveTo(64, 8); c.lineTo(122, 116); c.lineTo(6, 116); c.closePath(); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 6; c.stroke(); c.fillStyle = '#000'; c.font = 'bold 72px sans-serif'; c.textAlign = 'center'; c.fillText('!', 64, 104); }), depthTest: false }));
@@ -912,15 +913,20 @@ let prevTip = null;
 function digAndPour(dt, moving) {
   const f = fk(S.j), tw = toWorld(f.d, S.j.sw), cw = toWorld(f.cd, S.j.sw);
   const surf = PILE.sample(tw.x, tw.z);
-  S.inDirt = surf > .1 && surf - f.y > CFG.dig.depth;
+  S.inDirt = (surf > .1 && surf - f.y > CFG.dig.depth);
   // すくう動き：てまえに ひく（d が へる）か、バケットを まげる（phi が へる）ときだけ。さしこむ・おろすだけでは 入らない
   let scoop = 0;
   if (prevTip) scoop = (Math.max(0, prevTip.d - f.d) * .7 + Math.max(0, prevTip.phi - f.phi) * .6) / Math.max(dt, 1e-4);
   prevTip = { d: f.d, y: f.y, phi: f.phi };
-  const deepEnough = surf > .1 && surf - f.y > CFG.dig.scoopDepth;
+  // バケットの なかに 土が あるか（刃先だけでなく 中心も見る）。山の はしや てっぺんでも すくえるように
+  const surfC = PILE.sample(cw.x, cw.z);
+  const deepEnough = (surf > .1 && surf - f.y > CFG.dig.scoopDepth) || (surfC > .1 && surfC - f.cy > CFG.dig.scoopDepth * .5);
+  // 「すくう」を おしているのに もう まげきっていて うごけない ときも、土の なかなら すくえた ことにする（チート）
+  const curlIntent = S.level === 'normal' ? S.input.curl > 0 : S.level === 'hard' ? S.sticks.rx < -.2 : false;
+  if (curlIntent && deepEnough) scoop = Math.max(scoop, .9);
   if (deepEnough && S.fill < 1) {
     const gain = Math.min(1 - S.fill, CFG.dig.rate * Math.min(1.2, scoop) * dt);
-    if (gain > 0) { S.fill += gain; PILE.change(tw.x, tw.z, gain * CFG.dig.vol); S.activity = Math.max(S.activity, .9); }
+    if (gain > 0) { S.fill += gain; PILE.change(surf - f.y > CFG.dig.scoopDepth ? tw.x : cw.x, surf - f.y > CFG.dig.scoopDepth ? tw.z : cw.z, gain * CFG.dig.vol); S.activity = Math.max(S.activity, .9); }
   }
   // こぼす：口が下を向くと土が出る（土の中では出ない）
   let poured = 0;
