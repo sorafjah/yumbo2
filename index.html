@@ -137,10 +137,83 @@ rt{font-size:.5em;font-weight:400}
 .resTable{width:100%;border-collapse:collapse;font-size:19px}
 .resTable td{padding:8px 10px;border-bottom:1px solid #d9dfe2}
 .resTable td:last-child{text-align:right;font-weight:700}
+
+/* ===== スマホ対応（iPadには効かない） ===== */
+#rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:#16202a;color:#fff;text-align:center;font-size:22px;font-weight:700;line-height:1.6;padding:24px}
+#rotate .ic{font-size:64px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:500px){ #rotate{display:flex} }
+@media (orientation:landscape) and (max-height:500px){
+  #info{left:calc(6px + env(safe-area-inset-left,0px));top:6px;padding:5px 9px 6px;min-width:150px;border-radius:10px}
+  #infoLv{font-size:11px}
+  #infoTruck{font-size:15px}
+  #gauge{margin-top:4px;gap:3px}
+  #gauge i{height:10px}
+  #gaugeCap{display:none}
+  #infoTime{font-size:12px;margin-top:2px}
+  #infoTime b{font-size:14px}
+  #infoMarks{font-size:12px;margin-top:1px}
+  #topRight{right:calc(6px + env(safe-area-inset-right,0px));top:6px;gap:6px}
+  .roundBtn{min-width:44px;height:44px;border-radius:22px;font-size:20px;padding:0 10px}
+  #btnView{font-size:12px}
+  #btnView .ic{font-size:18px}
+  #status{top:6px;font-size:14px;padding:5px 12px;max-width:40vw;border-radius:10px}
+  #bigBar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .big{width:min(240px,40vw);height:68px;font-size:22px;border-radius:16px;gap:8px}
+  .big .ic{font-size:30px}
+  .waitTag{padding:10px 18px;font-size:16px}
+  .ctrl{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  #ctrlL{left:calc(6px + env(safe-area-inset-left,0px))}
+  #ctrlR{right:calc(6px + env(safe-area-inset-right,0px))}
+  .grp{gap:5px}
+  .col{gap:4px}
+  .cap{font-size:10px}
+  .nb{width:60px;height:50px;border-radius:11px;font-size:13px;gap:1px;border-width:2px}
+  .nb .ic{font-size:17px}
+  .nb.wide{width:64px}
+  .hornB{width:52px;height:52px;font-size:22px;border-width:2px}
+  .stick{width:132px;height:132px}
+  .stick .knob{width:54px;height:54px;margin:-27px 0 0 -27px}
+  .stick .lb{font-size:10px}
+  .stick .lb.t{top:3px}.stick .lb.b{bottom:3px}.stick .lb.l{left:3px}.stick .lb.r{right:3px}
+  .stickName{display:none}
+  #hornHard{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #toast{font-size:17px;padding:8px 16px;top:34%}
+  #ver{left:auto;bottom:auto;right:calc(8px + env(safe-area-inset-right,0px));top:54px;font-size:9px}
+  .screen{padding:8px;align-items:flex-start}
+  .tCard{margin:auto}
+  .tMain{font-size:26px}
+  .tSub{font-size:13px;margin:4px 0 8px;line-height:1.5}
+  .lvBtns{gap:6px}
+  .lvBtn{min-height:56px;padding:6px 14px;gap:10px;border-radius:12px}
+  .lvBtn .nm{font-size:19px;min-width:96px}
+  .lvBtn .ds{font-size:12px;line-height:1.4}
+  .lvBtn .pic{font-size:11px}
+  .sheet{padding:12px 16px;border-radius:14px;margin:auto}
+  .sheet h2{font-size:20px}
+  .sheet .lead{font-size:14px;margin:2px 0 6px}
+  .steps{gap:6px;margin:4px 0 8px}
+  .step{padding:5px 4px;font-size:11px;border-radius:10px}
+  .step .no{width:20px;height:20px;line-height:20px;border-radius:10px;font-size:12px}
+  .step .ic{font-size:22px;margin:1px 0}
+  .step b{font-size:13px}
+  .hBox{padding:7px 10px;margin:6px 0;font-size:13px;line-height:1.55}
+  .hBox h3{font-size:14px}
+  .hRow svg{width:170px;height:98px}
+  .key{font-size:12px;padding:4px 8px}
+  .key .ic{font-size:15px}
+  .hFoot{margin-top:8px}
+  .bigBtn{min-width:150px;height:50px;font-size:20px}
+  .resTitle{font-size:20px}
+  .resStars{font-size:38px;margin:2px 0}
+  .resMsg{font-size:15px;margin:2px 0 6px}
+  .resTable{font-size:14px}
+  .resTable td{padding:4px 8px}
+}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03 -->
+<!-- build: 2026-12-03b -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -207,6 +280,7 @@ rt{font-size:.5em;font-weight:400}
 </div>
 
 <div id="toast" class="panel"></div>
+<div id="rotate"><div class="ic">📱</div>スマホを よこむきに してね</div>
 <div id="ver"></div>
 
 <div id="title" class="screen">
@@ -237,7 +311,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03',
+  version: 'v2026-12-03b',
   trucks: 2,                      // 1回のゲームで つむ ダンプの台数
   levels: {
     easy:   { name: 'かんたん',   scoops: 3 },
@@ -262,6 +336,7 @@ const CFG = {
   worker: { zone: 7.5, timeout: 6, moveTol: 0.8, speed: 1.4 },
   stars: { spill1: 1, spill2: 3 },
   angles: { pile: 0, bed: Math.PI / 2, faceTol: 0.06 },
+  phoneNote: 'スマホは横向き専用。CSSの @media と MQ_PHONE_L/P で判定',
   cam: { out: { pos: [-7.2, 9.6, -8.8], look: [2.4, 1.2, 2.6], fov: 48 }, cab: { pos: [0.72, 2.12, 0.78], fov: 70 } },
 };
 
@@ -281,6 +356,9 @@ document.addEventListener('touchmove', e => {
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 const $ = id => document.getElementById(id);
+// スマホ判定（CSSの @media と同じ条件）
+const MQ_PHONE_L = matchMedia('(orientation:landscape) and (max-height:500px)');
+const MQ_PHONE_P = matchMedia('(orientation:portrait) and (max-width:500px)');
 $('ver').textContent = CFG.version;
 
 /* ===================== 音（Web Audio） ===================== */
@@ -1008,7 +1086,7 @@ function computeHints(f) {
 /* ===================== 1ステップの更新 ===================== */
 function step(dt) {
   S.frames++;
-  if (S.phase !== 'play' || S.paused) { idleAnim(dt); return; }
+  if (S.phase !== 'play' || S.paused || MQ_PHONE_P.matches) { idleAnim(dt); return; }   // 縦のスマホでは「よこむきにしてね」の間 止める
   S.elapsed += dt;
   if (S.step === 'work') S.workT += dt;
   if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').classList.remove('show'); }
@@ -1124,6 +1202,7 @@ function updateCamera() {
     _l.set(c.pos[0] - .3, 1.7, 7); EX.upper.localToWorld(_l); camera.lookAt(_l);
   } else {
     const c = CFG.cam.out; camera.fov = asp < 1.15 ? c.fov + (1.15 - asp) * 40 : c.fov;
+    if (MQ_PHONE_L.matches) camera.fov = c.fov + 4;   // スマホ横：少しひろく見せる（ボタンで下が かくれるため）
     camera.position.set(...c.pos); camera.lookAt(...c.look);
   }
   camera.updateProjectionMatrix();
