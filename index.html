@@ -90,7 +90,8 @@ rt{font-size:.5em;font-weight:400}
 .stick .lb.l{left:6px;top:50%;transform:translateY(-50%)}
 .stick .lb.r{right:6px;top:50%;transform:translateY(-50%)}
 .stickName{font-size:14px;color:var(--muted);text-shadow:0 1px 3px #000}
-#hornHard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#ctrlR{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#ctrlR > .hornB,#hornHard{align-self:flex-end}
 
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:4;padding:14px 26px;font-size:26px;font-weight:700;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;max-width:86vw;line-height:1.5}
 #toast.show{opacity:1}
@@ -177,7 +178,7 @@ rt{font-size:.5em;font-weight:400}
   .stick .lb{font-size:10px}
   .stick .lb.t{top:3px}.stick .lb.b{bottom:3px}.stick .lb.l{left:3px}.stick .lb.r{right:3px}
   .stickName{display:none}
-  #hornHard{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #ctrlR{gap:5px}
   #toast{font-size:17px;padding:8px 16px;top:34%}
   #ver{left:auto;bottom:auto;right:calc(8px + env(safe-area-inset-right,0px));top:54px;font-size:9px}
   .screen{padding:8px;align-items:flex-start}
@@ -213,7 +214,7 @@ rt{font-size:.5em;font-weight:400}
 </style>
 </head>
 <body>
-<!-- build: 2026-12-03b -->
+<!-- build: 2026-12-03c -->
 <div id="stage"></div>
 
 <div id="hud" hidden>
@@ -227,7 +228,7 @@ rt{font-size:.5em;font-weight:400}
   </div>
   <div id="status" class="panel" hidden></div>
   <div id="topRight">
-    <button id="btnView" class="roundBtn" aria-label="カメラをかえる"><span class="ic">👁</span><span id="viewName">そと</span></button>
+    <button id="btnView" class="roundBtn" aria-label="カメラをかえる"><span class="ic">👁</span><span id="viewName"><ruby>外<rt>そと</rt></ruby><ruby>視点<rt>してん</rt></ruby></span></button>
     <button id="btnHelp" class="roundBtn" aria-label="あそびかた">？</button>
   </div>
 
@@ -236,7 +237,6 @@ rt{font-size:.5em;font-weight:400}
   <!-- ふつう -->
   <div id="ctrlNormal" hidden>
     <div id="ctrlL" class="ctrl grp">
-      <div class="col"><button class="hornB" data-k="horn" aria-label="ホーン">📯</button></div>
       <div class="col"><div class="cap">まわる</div>
         <div class="grp">
           <button class="nb" data-k="left"><span class="ic">↶</span>ひだり</button>
@@ -244,7 +244,9 @@ rt{font-size:.5em;font-weight:400}
         </div>
       </div>
     </div>
-    <div id="ctrlR" class="ctrl grp">
+    <div id="ctrlR" class="ctrl">
+      <button class="hornB" data-k="horn" aria-label="ホーン">📯</button>
+      <div class="grp">
       <div class="col"><div class="cap">たかさ</div>
         <button class="nb" data-k="up"><span class="ic">⬆</span>うえ</button>
         <button class="nb" data-k="down"><span class="ic">⬇</span>した</button></div>
@@ -254,6 +256,7 @@ rt{font-size:.5em;font-weight:400}
       <div class="col"><div class="cap">バケット</div>
         <button class="nb wide" data-k="curl"><span class="ic">🥄</span>すくう</button>
         <button class="nb wide" data-k="open"><span class="ic">🫗</span>だす</button></div>
+      </div>
     </div>
   </div>
 
@@ -267,11 +270,11 @@ rt{font-size:.5em;font-weight:400}
         <div class="stickName">ひだり スティック</div>
       </div>
     </div>
-    <button id="hornHard" class="hornB" data-k="horn" aria-label="ホーン">📯</button>
     <div class="ctrl" style="right:calc(16px + env(safe-area-inset-right,0px))">
       <div class="stickWrap">
+        <button id="hornHard" class="hornB" data-k="horn" aria-label="ホーン">📯</button>
         <div class="stick" id="stickR"><div class="knob"></div>
-          <div class="lb t">ブーム<br>さげる</div><div class="lb b">ブーム<br>あげる</div>
+          <div class="lb t">ブーム<br>あげる</div><div class="lb b">ブーム<br>さげる</div>
           <div class="lb l">すくう<br>🥄</div><div class="lb r">だす<br>🫗</div></div>
         <div class="stickName">みぎ スティック</div>
       </div>
@@ -311,12 +314,12 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-03b',
+  version: 'v2026-12-03c',
   trucks: 2,                      // 1回のゲームで つむ ダンプの台数
   levels: {
     easy:   { name: 'かんたん',   scoops: 3 },
     normal: { name: 'ふつう',     scoops: 4, targetTime: 240, magnet: 0.14 },
-    hard:   { name: 'ちょいムズ', scoops: 5, targetTime: 300, workers: [40, 110, 185] },
+    hard:   { name: 'ちょいムズ', scoops: 5, targetTime: 300, workers: [40, 110, 185], truckX: [7.1, 3.5], bedMargin: .1 },  // ダンプの とまる きょり（1台目は とおく、2台目は ちかく）。アームが そのままだと とどかない きょりにしてある
   },
   // アームの寸法と関節の範囲（rad）。b=ブーム角(水平から上が+)、a=アーム相対角、k=バケット相対角
   arm: { pivotX: -0.25, pivotD: 0.7, pivotY: 1.9, Lb: 3.6, La: 2.6, Lk: 1.0,
@@ -594,8 +597,9 @@ const EX = (() => {
   box(1.0, .07, A.Lk - .05, M.steel, 0, .46, A.Lk / 2 + .02, bk);   // 背中
   box(1.0, .5, .07, M.steel, 0, .23, .04, bk);                       // かかと
   box(.07, .5, A.Lk, M.steel, -.5, .23, A.Lk / 2, bk); box(.07, .5, A.Lk, M.steel, .5, .23, A.Lk / 2, bk);
-  box(1.0, .2, .07, M.steel, 0, .38, A.Lk, bk);                      // 先のふち
-  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.06, .24, 6), M.dark); t.rotation.x = Math.PI / 2; t.position.set(-.4 + i * .2, .04, A.Lk + .08); bk.add(t); }
+  box(1.0, .5, .07, M.steel, 0, .23, A.Lk, bk);                      // 先のふち（下まで ふさぐ）
+  box(1.04, .07, .16, M.dark, 0, .02, A.Lk + .02, bk);              // 刃の ねもと
+  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.06, .24, 6), M.dark); t.rotation.x = Math.PI / 2; t.position.set(-.4 + i * .2, .03, A.Lk + .16); bk.add(t); }
   const bDirt = new THREE.Mesh(new THREE.SphereGeometry(.47, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.dirt);
   bDirt.rotation.x = Math.PI; bDirt.position.set(0, .43, A.Lk / 2); bDirt.scale.set(1.0, .01, 1.05); bDirt.visible = false; bk.add(bDirt);
   // 油圧シリンダー（見た目だけ）
@@ -738,6 +742,7 @@ const S = {
   spills: 0, safetyOk: 0, safetyNg: 0, scoops: 0,
   elapsed: 0, frames: 0, workT: 0,
   view: 'out',
+  bedX: 5.2,           // いまの ダンプの 荷台の x（ちょいムズは 台ごとに かわる）
   input: { left: 0, right: 0, up: 0, down: 0, fwd: 0, back: 0, curl: 0, open: 0 },
   sticks: { lx: 0, ly: 0, rx: 0, ry: 0 },
   auto: null,          // かんたんの自動動作
@@ -854,7 +859,10 @@ function startWork() {
 }
 
 /* ===================== ダンプの動き ===================== */
-function truckArrive() { Object.assign(S.truck, { state: 'arriving', t: 0, load: 0, fullT: 0 }); TRUCK.dirt.visible = false; }
+function truckArrive() {
+  Object.assign(S.truck, { state: 'arriving', t: 0, load: 0, fullT: 0 }); TRUCK.dirt.visible = false;
+  const tx = LV().truckX; S.bedX = tx ? tx[S.truck.idx % tx.length] : CFG.bed.x;
+}
 let beepT = 0;
 function updateTruck(dt) {
   const T = S.truck, C = CFG.truck;
@@ -880,7 +888,7 @@ function updateTruck(dt) {
   } else if (T.state === 'gap') {
     T.t += dt; if (T.t > C.gap) truckArrive();
   }
-  TRUCK.g.position.set(CFG.bed.x, 0, T.z);
+  TRUCK.g.position.set(S.bedX, 0, T.z);
   TRUCK.g.visible = T.state !== 'none' && T.state !== 'gap';
   const spin = (T.state === 'arriving' || T.state === 'leaving') ? dt * 3 : 0;
   TRUCK.wheels.forEach(w => w.rotation.x += spin);
@@ -889,7 +897,7 @@ function updateTruck(dt) {
 }
 function bedHit(x, z, margin) {
   const B = CFG.bed; if (S.truck.state !== 'parked') return false;
-  return Math.abs(x - B.x) < B.halfX + margin && Math.abs(z - B.z) < B.halfZ + margin;
+  return Math.abs(x - S.bedX) < B.halfX + margin && Math.abs(z - B.z) < B.halfZ + margin;
 }
 function bedTop() { return CFG.bed.floorY + .05 + Math.min(1.1, S.truck.load / LV().scoops) * .75; }
 
@@ -897,7 +905,6 @@ function bedTop() { return CFG.bed.floorY + .05 + Math.min(1.1, S.truck.load / L
 function minTipY(x, z) {
   let m = .05;
   const s = PILE.sample(x, z); if (s > 0) m = Math.max(m, s - CFG.dig.maxDepth);
-  if (bedHit(x, z, 0)) m = Math.max(m, bedTop() + .1);
   return m;
 }
 let prevTip = null;
@@ -926,7 +933,7 @@ function digAndPour(dt, moving) {
     P.gap = 0;
     // 落ちる先を決める（真下に落ちるとみなす。荷台は少し広めに判定＝チート）
     let floor = 0;
-    if (bedHit(cw.x, cw.z, CFG.bed.margin)) { S.truck.load += poured; floor = bedTop(); }
+    if (bedHit(cw.x, cw.z, LV().bedMargin ?? CFG.bed.margin)) { S.truck.load += poured; floor = bedTop(); }
     else if (PILE.inside(cw.x, cw.z)) { PILE.change(cw.x, cw.z, -poured * CFG.dig.vol, .7); floor = PILE.sample(cw.x, cw.z); }
     else { P.spill += poured; floor = 0; if (P.spill > .05) SPILL.add(cw.x, cw.z); }
     const n = Math.ceil(poured * 120);
@@ -1004,7 +1011,7 @@ function finishAuto() {
 const WPATHS = [
   { from: [7.5, 0, 13], to: [3.0, 0, 3.4] },
   { from: [-6, 0, 11], to: [-2.4, 0, 3.6] },
-  { from: [9, 0, -9], to: [3.4, 0, -2.6] },
+  { from: [9, 0, -9], to: [2.4, 0, -3.4] },
 ];
 function updateWorker(dt) {
   const w = S.worker, L = LV();
@@ -1078,7 +1085,7 @@ function computeHints(f) {
     else if (S.inDirt || (f.y < 3.0 && !faceBed) || (faceBed && f.y < bedTop() + 1.3)) { H.push('up'); txt = 'うえ で もちあげよう'; }
     else if (!faceBed || Math.abs(sw - A.bed) > A.faceTol) { H.push(sw < A.bed ? 'left' : 'right'); txt = 'ダンプの ほうへ まわろう'; }
     else if (!parked) { txt = 'ダンプが くるまで まってね'; }
-    else { H.push(cw.x < CFG.bed.x ? 'fwd' : 'back'); txt = '<ruby>荷台<rt>にだい</rt></ruby>の まうえに あわせよう'; }
+    else { H.push(cw.x < S.bedX ? 'fwd' : 'back'); txt = '<ruby>荷台<rt>にだい</rt></ruby>の まうえに あわせよう'; }
   }
   return { H, txt };
 }
@@ -1112,7 +1119,7 @@ function step(dt) {
       if (moving && dy < 0 && tipBlocked()) { const sw = S.j.sw; Object.assign(S.j, old); S.j.sw = sw; S.T = { d: oldT.d + dd, y: oldT.y, phi: S.T.phi }; applyIK(); }
     } else {
       const s = S.sticks, sp = CFG.speed;
-      const dsw = -s.lx * sp.hswing * dt, da = s.ly * sp.arm * dt, db = -s.ry * sp.boom * dt, dk = s.rx * sp.bucket * dt;
+      const dsw = -s.lx * sp.hswing * dt, da = s.ly * sp.arm * dt, db = s.ry * sp.boom * dt, dk = s.rx * sp.bucket * dt;
       moving = !!(dsw || da || db || dk);
       const A = CFG.arm;
       S.j.sw += dsw;
@@ -1122,11 +1129,12 @@ function step(dt) {
     }
     S.j.sw = Math.max(-1.0, Math.min(2.6, S.j.sw));
     // 地面・荷台に めりこまない
-    const f = fk(S.j), tw = toWorld(f.d, S.j.sw);
-    if (f.y < minTipY(tw.x, tw.z) - 1e-3) {
-      const fo = fk(old), owo = toWorld(fo.d, old.sw);
+    const penOld = Math.max(0, penetration(old)), newK = S.j.k;
+    if (penetration(S.j) > penOld + 1e-3) {
       const sw = S.j.sw; Object.assign(S.j, old); S.j.sw = sw;
-      if (fk(S.j).y < minTipY(owo.x, owo.z) - 1e-3) S.j.sw = old.sw;
+      if (penetration(S.j) > penOld + 1e-3) S.j.sw = old.sw;
+      // バケットを まわすだけなら ダンプには じゃまされない（チート：だせなく ならないように）
+      if (S.level === 'hard' && newK !== old.k) { const kk = S.j.k; S.j.k = newK; if (penetration(S.j, true) > Math.max(0, penetration(old, true)) + 1e-3) S.j.k = kk; }
       if (S.level !== 'hard') { const ff = fk(S.j); S.T.d = ff.d; S.T.y = ff.y; S.T.phi = ff.phi; }
       if (S.level === 'easy' && S.auto) { S.T = { ...oldT }; }
     }
@@ -1142,7 +1150,27 @@ function step(dt) {
   SND.setEngine(S.phase === 'play' ? S.activity : -1);
   updateUI(f);
 }
-function tipBlocked() { const f = fk(S.j), tw = toWorld(f.d, S.j.sw); return f.y < minTipY(tw.x, tw.z) - 1e-3; }
+function tipBlocked() { return penetration(S.j) > 1e-3; }
+// めりこみの深さ（m）。0以下なら OK。刃先は地面と土の山、バケットの5点は ダンプの車体を みる（チート：箱で判定）
+function penetration(j, noTruck) {
+  const A = CFG.arm, f = fk(j), ph = f.phi, c = Math.cos(ph), sn = Math.sin(ph);
+  const wx = f.d - A.Lk * c, wy = f.y - A.Lk * sn, ux = -sn * .46, uy = c * .46;   // ux,uy：バケットの せなか方向
+  const tw = toWorld(f.d, j.sw);
+  let pen = minTipY(tw.x, tw.z) - f.y;
+  const ts = S.truck.state; if (noTruck || ts === 'none' || ts === 'gap') return pen;
+  // 刃先と せなかの角は 少し めりこんでも よい（だすときに 回せなく ならないように）。中心と手首は しっかり 止める
+  const pts = [[f.d, f.y, 0], [wx + ux, wy + uy, 0], [f.d + ux, f.y + uy, 0], [f.cd, f.cy, 1], [wx, wy, 1]];
+  for (const [d, y, hard] of pts) { const w = toWorld(d, j.sw); pen = Math.max(pen, truckMinY(w.x, w.z, hard) - y); }
+  return pen;
+}
+// ダンプの その場所での いちばん ひくい 高さ（車体の そとなら -99）。hard=1 は バケットの中心・手首用
+function truckMinY(x, z, hard) {
+  const lx = x - S.bedX, lz = z - S.truck.z, ax = Math.abs(lx);
+  if (ax > 1.3 || lz < -3.5 || lz > 2.7) return -99;
+  if (lz < -1.3) return hard ? 2.9 : 2.75;                                       // 運転席
+  if (ax < 1.0 && lz > -1.1 && lz < 2.35) return bedTop() + (hard ? .3 : .05);   // 荷台の なか
+  return hard ? 2.45 : 1.95;                                                     // 荷台の かべ
+}
 function applyIK() {
   const j = ik(S.T.d, S.T.y, S.T.phi); S.j.b = j.b; S.j.a = j.a; S.j.k = j.k;
   // 届かないところは 実際の刃先に もどす（ずれが たまらないように）
@@ -1209,7 +1237,7 @@ function updateCamera() {
 }
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-$('btnView').addEventListener('click', () => { SND.click(); S.view = S.view === 'out' ? 'cab' : 'out'; $('viewName').textContent = S.view === 'out' ? 'そと' : 'うんてんせき'; });
+$('btnView').addEventListener('click', () => { SND.click(); S.view = S.view === 'out' ? 'cab' : 'out'; $('viewName').innerHTML = S.view === 'out' ? '<ruby>外<rt>そと</rt></ruby><ruby>視点<rt>してん</rt></ruby>' : '<ruby>運転席<rt>うんてんせき</rt></ruby><ruby>視点<rt>してん</rt></ruby>'; });
 
 /* ===================== 画面の流れ ===================== */
 function resetWorld() {
@@ -1219,7 +1247,7 @@ function resetWorld() {
     elapsed: 0, workT: 0, auto: null, easyStep: 0, digCount: 0, activity: 0, hints: [], hintText: '',
   });
   S.j = { sw: 0, b: 0, a: 0, k: 0 }; S.T = { d: 4.6, y: 3.6, phi: -3.0 }; applyIK();
-  S.truck = { idx: 0, state: 'none', t: 0, load: 0, z: CFG.truck.startZ, fullT: 0 };
+  S.truck = { idx: 0, state: 'none', t: 0, load: 0, z: CFG.truck.startZ, fullT: 0 }; S.bedX = CFG.bed.x;
   S.pour = { active: false, gap: 0, spill: 0 };
   S.worker = { state: 'off', t: 0, idx: 0, from: null, to: null, zoneT: 0, moveT: 0, horned: false };
   for (const k in S.input) S.input[k] = 0; for (const k in S.sticks) S.sticks[k] = 0;
@@ -1268,7 +1296,7 @@ function showHelp(open) {
   } else {
     body = `<div class="hBox hRow">${exSvg()}<div><h3>🕹 2<ruby>本<rt>ほん</rt></ruby>の スティック</h3>
       <b>ひだり</b>：まえ＝アーム のばす／うしろ＝アーム ちぢめる／よこ＝まわる<br>
-      <b>みぎ</b>：まえ＝ブーム さげる／うしろ＝ブーム あげる／ひだり＝すくう／みぎ＝だす<br>ヒントは でないよ。</div></div>
+      <b>みぎ</b>：まえ＝ブーム あげる／うしろ＝ブーム さげる／ひだり＝すくう／みぎ＝だす<br>ヒントは でないよ。<br>ダンプの とまる ばしょが 1だいめと 2だいめで ちがうよ。アームを のばしたり ちぢめたり しよう。</div></div>
       <div class="hBox"><h3>⚠ あんぜん</h3><ruby>作業員<rt>さぎょういん</rt></ruby>さんが ちかくに きたら（あたまに <b>!</b>）、スティックから てを はなして とまり、📯 ホーンで しらせよう。うごかしたままだと「あぶない！」で ★が へるよ。</div>
       <div class="hBox"><h3>★ けっか</h3>1だい ${LV().scoops}かいくらい。こぼした かず・じかん・あんぜんで きまるよ。</div>`;
   }
@@ -1329,7 +1357,7 @@ requestAnimationFrame(loop);
    ふつう・かんたんは S.T（刃先の d=前方距離, y=高さ, phi=バケットの向き）から逆運動学で S.j を決める。
    ダンプは S.truck.z（世界座標のz）、荷台の土は S.truck.load（バケット何杯分か）。 */
 window.__game = {
-  CFG, S, scene, camera, fk, ik, toWorld, PILE,
+  CFG, S, scene, camera, fk, ik, toWorld, PILE, penetration,
   get frames() { return S.frames; }, get elapsed() { return S.elapsed; },
   api: {
     choose(lv) { SND.init(); chooseLevel(lv); },
